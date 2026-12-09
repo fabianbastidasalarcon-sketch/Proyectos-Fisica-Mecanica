@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DinámicaLab — Solucionador de Ejercicios de Dinámica</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Cabecera -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 36 36" fill="none">
+            <rect x="2" y="2" width="32" height="32" rx="9" fill="url(#logoGrad)" />
+            <path d="M9 25L27 15" stroke="rgba(255,255,255,0.4)" stroke-width="2" stroke-linecap="round"/>
+            <rect x="13" y="13" width="9" height="9" rx="1.5" transform="rotate(-29 13 13)" fill="#fff"/>
+            <path d="M18 17L26 12.5M26 12.5L23.2 12M26 12.5L24.7 15" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <defs>
+              <linearGradient id="logoGrad" x1="2" y1="2" x2="34" y2="34" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#2563eb"/>
+                <stop offset="1" stop-color="#0f172a"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div>
+          <h1>DinámicaLab</h1>
+          <p class="subtitle">Solucionador interactivo de Física Clásica · Diagramas DCL y paso a paso</p>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <label class="gravity-pill" title="Aceleración de la gravedad">
+          <span>Gravedad <em>g</em>:</span>
+          <select id="gravitySelect">
+            <option value="9.8" selected>9.8 m/s² (Estándar)</option>
+            <option value="9.81">9.81 m/s² (Exacta)</option>
+            <option value="10">10 m/s² (Aprox.)</option>
+            <option value="1.62">1.62 m/s² (Luna)</option>
+            <option value="3.72">3.72 m/s² (Marte)</option>
+            <option value="custom">Personalizada...</option>
+          </select>
+          <input type="number" id="customGravity" class="hidden" step="0.01" min="0.01" value="9.8" aria-label="Gravedad personalizada" />
+        </label>
+
+        <button type="button" id="toggleHistoryBtn" class="btn btn-ghost">
+          <span>Historial</span>
+          <span class="badge" id="historyCount">0</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Selector de tipo de ejercicio -->
+    <nav class="module-tabs" role="tablist" aria-label="Tipos de ejercicios de dinámica">
+      <button class="tab-btn active" data-module="horizontal" role="tab" aria-selected="true">
+        <span class="tab-icon">▭</span>
+        <span>Plano Horizontal</span>
+      </button>
+      <button class="tab-btn" data-module="inclined" role="tab" aria-selected="false">
+        <span class="tab-icon">◣</span>
+        <span>Plano Inclinado</span>
+      </button>
+      <button class="tab-btn" data-module="pulley" role="tab" aria-selected="false">
+        <span class="tab-icon">◎</span>
+        <span>Poleas y Dos Bloques</span>
+      </button>
+      <button class="tab-btn" data-module="circular" role="tab" aria-selected="false">
+        <span class="tab-icon">↻</span>
+        <span>Dinámica Circular</span>
+      </button>
+    </nav>
+
+    <!-- Área principal -->
+    <main class="workspace">
+      <!-- Panel Izquierdo: Parámetros y Ejemplos -->
+      <section class="card panel-inputs">
+        <div class="card-header">
+          <h2 id="moduleTitle">Bloque en Superficie Horizontal</h2>
+          <div class="examples-bar">
+            <span class="examples-label">Ejemplos:</span>
+            <div id="exampleButtons" class="example-pills"></div>
+          </div>
+        </div>
+
+        <form id="physicsForm" novalidate>
+          <div id="dynamicFields" class="fields-grid"></div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary" id="solveBtn">
+              Resolver ejercicio
+            </button>
+            <button type="button" class="btn btn-secondary" id="resetBtn">
+              Limpiar
+            </button>
+          </div>
+        </form>
+
+        <!-- Alerta de errores o notas físicas -->
+        <div id="physicsAlert" class="alert hidden" role="status"></div>
+      </section>
+
+      <!-- Panel Derecho: Diagrama DCL + Simulación + Resultados -->
+      <div class="right-column">
+        <!-- Diagrama de Cuerpo Libre Interactivo -->
+        <section class="card panel-diagram">
+          <div class="card-header diagram-header">
+            <div>
+              <h2>Diagrama de Cuerpo Libre (DCL)</h2>
+              <p class="small-note" id="diagramCaption">Vectores de fuerza y dirección del movimiento</p>
+            </div>
+            <div class="diagram-actions">
+              <button type="button" id="simulateBtn" class="btn btn-accent">
+                ▶ Simular
+              </button>
+              <button type="button" id="resetSimBtn" class="btn btn-ghost btn-sm" title="Reiniciar posición">
+                ↺
+              </button>
+            </div>
+          </div>
+
+          <div class="diagram-stage">
+            <svg id="dclSvg" viewBox="0 0 640 340" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Diagrama de cuerpo libre"></svg>
+            <div class="sim-telemetry" id="simTelemetry">t = 0.00 s · v = 0.00 m/s · Δx = 0.00 m</div>
+          </div>
+
+          <div class="vector-legend">
+            <span><i class="dot dot-weight"></i> Peso (P)</span>
+            <span><i class="dot dot-normal"></i> Normal (N)</span>
+            <span><i class="dot dot-applied"></i> Fuerza / Tensión (F, T)</span>
+            <span><i class="dot dot-friction"></i> Rozamiento (f<sub>r</sub>)</span>
+            <span><i class="dot dot-accel"></i> Aceleración (a)</span>
+          </div>
+        </section>
+
+        <!-- Resultados clave -->
+        <section class="card panel-results" id="resultsCard">
+          <div class="card-header">
+            <h2>Resultados Principales</h2>
+            <span class="status-pill" id="motionStateBadge">Listo para calcular</span>
+          </div>
+          <div id="keyMetrics" class="metrics-grid">
+            <p class="empty-state">Ingresa los datos del problema y presiona <strong>Resolver ejercicio</strong>.</p>
+          </div>
+        </section>
+
+        <!-- Resolución paso a paso -->
+        <section class="card panel-steps">
+          <div class="card-header">
+            <h2>Resolución Paso a Paso</h2>
+            <button type="button" id="copyStepsBtn" class="btn btn-ghost btn-sm">Copiar solución</button>
+          </div>
+          <div id="stepsContainer" class="steps-list">
+            <p class="empty-state">Aquí aparecerán las ecuaciones de Newton (∑F = m·a), la sustitución de valores y las conclusiones físicas.</p>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Drawer de Historial -->
+  <aside id="historyDrawer" class="history-drawer hidden" aria-label="Historial de ejercicios">
+    <div class="drawer-header">
+      <h3>Historial de Ejercicios</h3>
+      <div class="drawer-actions">
+        <button type="button" id="clearHistoryBtn" class="btn btn-ghost btn-sm">Borrar todo</button>
+        <button type="button" id="closeHistoryBtn" class="btn btn-ghost btn-sm" aria-label="Cerrar">✕</button>
+      </div>
+    </div>
+    <div id="historyList" class="history-list">
+      <p class="empty-state">Aún no has resuelto ningún ejercicio.</p>
+    </div>
+  </aside>
+  <div id="drawerBackdrop" class="drawer-backdrop hidden"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
